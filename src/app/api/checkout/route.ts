@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3456'
 
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: plan === 'monthly' ? 'subscription' : 'payment',
       payment_method_types: ['card'],
       line_items: [
@@ -35,7 +35,18 @@ export async function POST(req: NextRequest) {
         app: 'markdownftw',
         plan,
       },
-    })
+    }
+
+    // For one-time payments, ensure a customer record is created
+    // so we can look them up later for license restore
+    if (plan === 'lifetime') {
+      sessionParams.customer_creation = 'always'
+      sessionParams.payment_intent_data = {
+        metadata: { app: 'markdownftw', plan: 'lifetime' },
+      }
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionParams)
 
     return NextResponse.json({ url: session.url })
   } catch (error) {
