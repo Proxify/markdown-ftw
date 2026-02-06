@@ -1,4 +1,5 @@
 import type { UsageData } from '@/types'
+import { isPro } from '@/lib/auth/license'
 
 const STORAGE_KEY = 'mftw-usage'
 const MAX_FREE_CONVERSIONS = 2
@@ -8,21 +9,23 @@ export function getUsage(): UsageData {
     return { conversions: 0, maxFree: MAX_FREE_CONVERSIONS, isPro: false }
   }
 
+  const proStatus = isPro()
+
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
       const data = JSON.parse(stored) as UsageData
       // Check if reset date has passed (monthly reset for free tier)
-      if (data.resetDate && new Date(data.resetDate) < new Date()) {
+      if (!proStatus && data.resetDate && new Date(data.resetDate) < new Date()) {
         return resetUsage()
       }
-      return { ...data, maxFree: MAX_FREE_CONVERSIONS }
+      return { ...data, maxFree: MAX_FREE_CONVERSIONS, isPro: proStatus }
     }
   } catch {
     // Corrupted storage
   }
 
-  return { conversions: 0, maxFree: MAX_FREE_CONVERSIONS, isPro: false }
+  return { conversions: 0, maxFree: MAX_FREE_CONVERSIONS, isPro: proStatus }
 }
 
 export function incrementUsage(): UsageData {
@@ -58,7 +61,7 @@ function resetUsage(): UsageData {
   const data: UsageData = {
     conversions: 0,
     maxFree: MAX_FREE_CONVERSIONS,
-    isPro: false,
+    isPro: isPro(),
     resetDate: nextReset,
   }
   saveUsage(data)

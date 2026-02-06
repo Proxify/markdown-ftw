@@ -19,12 +19,14 @@ import { useMarkdown } from '@/hooks/useMarkdown'
 import { useExport } from '@/hooks/useExport'
 import { useClipboard } from '@/hooks/useClipboard'
 import { useSyncScroll } from '@/hooks/useSyncScroll'
+import { useLicense } from '@/hooks/useLicense'
 import type { ExportFormat } from '@/types'
 
 export default function Home() {
   const { markdown, html, isProcessing, wordCount, charCount, updateMarkdown, setMarkdown } = useMarkdown()
   const { isExporting, exportFormat, remaining, error, showPaywall, exportDocument, dismissPaywall, clearError } = useExport()
   const { copied, copy } = useClipboard()
+  const { license, isPro, isVerifying, verified } = useLicense()
 
   const [filename, setFilename] = useState<string | undefined>()
   const [splitRatio, setSplitRatio] = useState(50)
@@ -271,6 +273,19 @@ export default function Home() {
         filename={filename}
         isProcessing={isProcessing}
       />
+
+      {/* Pro success toast */}
+      {verified && (
+        <div className="fixed bottom-6 right-6 z-50 animate-slide-up">
+          <div className="flex items-center gap-3 px-5 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-2xl shadow-violet-500/30">
+            <Check size={18} />
+            <div>
+              <div className="font-semibold text-sm">Welcome to Pro! 🎉</div>
+              <div className="text-xs text-white/70">Unlimited conversions unlocked</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       <PaywallModal isOpen={showPaywall} onClose={dismissPaywall} />

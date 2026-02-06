@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Zap, Check, Shield, Infinity, CreditCard } from 'lucide-react'
+import { X, Zap, Check, Shield, Infinity, CreditCard, Loader2 } from 'lucide-react'
 
 interface PaywallModalProps {
   isOpen: boolean
@@ -10,6 +11,7 @@ interface PaywallModalProps {
 
 const PLANS = [
   {
+    id: 'monthly' as const,
     name: 'Monthly',
     price: '$4.99',
     period: '/month',
@@ -23,6 +25,7 @@ const PLANS = [
     recommended: false,
   },
   {
+    id: 'lifetime' as const,
     name: 'Lifetime',
     price: '$29',
     period: 'one-time',
@@ -38,6 +41,35 @@ const PLANS = [
 ]
 
 export function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
+  const [loading, setLoading] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleCheckout = async (plan: 'monthly' | 'lifetime') => {
+    setLoading(plan)
+    setError(null)
+
+    try {
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Checkout failed')
+      }
+
+      if (data.url) {
+        window.location.href = data.url
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong')
+      setLoading(null)
+    }
+  }
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -84,12 +116,19 @@ export function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
                 </p>
               </div>
 
+              {/* Error */}
+              {error && (
+                <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center">
+                  {error}
+                </div>
+              )}
+
               {/* Plans */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 {PLANS.map((plan) => (
                   <div
-                    key={plan.name}
-                    className={`relative rounded-xl p-6 border transition-all cursor-pointer hover:scale-[1.02] ${
+                    key={plan.id}
+                    className={`relative rounded-xl p-6 border transition-all ${
                       plan.recommended
                         ? 'bg-gradient-to-br from-violet-500/20 to-violet-600/10 border-violet-500/40'
                         : 'bg-white/5 border-white/10 hover:border-white/20'
@@ -120,15 +159,21 @@ export function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
                     </ul>
 
                     <button
-                      className={`w-full py-2.5 rounded-lg font-medium text-sm transition-all ${
+                      onClick={() => handleCheckout(plan.id)}
+                      disabled={loading !== null}
+                      className={`w-full py-2.5 rounded-lg font-medium text-sm transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
                         plan.recommended
                           ? 'bg-violet-500 hover:bg-violet-400 text-white'
                           : 'bg-white/10 hover:bg-white/15 text-white/80'
                       }`}
                     >
                       <span className="flex items-center justify-center gap-2">
-                        <CreditCard size={16} />
-                        Choose {plan.name}
+                        {loading === plan.id ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <CreditCard size={16} />
+                        )}
+                        {loading === plan.id ? 'Redirecting...' : `Choose ${plan.name}`}
                       </span>
                     </button>
                   </div>

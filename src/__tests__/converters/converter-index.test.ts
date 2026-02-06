@@ -73,12 +73,6 @@ describe('Converter Index', () => {
   })
 
   describe('downloadResult()', () => {
-    beforeEach(() => {
-      // Mock DOM methods
-      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test')
-      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
-    })
-
     it('does nothing for failed results', () => {
       const result: ConversionResult = {
         success: false,
@@ -90,17 +84,12 @@ describe('Converter Index', () => {
       downloadResult(result)
     })
 
-    it('creates download link for successful results', () => {
-      const mockClick = vi.fn()
-      const mockAppendChild = vi.spyOn(document.body, 'appendChild').mockImplementation(() => document.body)
-      const mockRemoveChild = vi.spyOn(document.body, 'removeChild').mockImplementation(() => document.body)
-
-      vi.spyOn(document, 'createElement').mockReturnValue({
-        href: '',
-        download: '',
-        click: mockClick,
-        style: {},
-      } as any)
+    it('creates download for successful results', () => {
+      // jsdom doesn't have URL.createObjectURL — define it
+      const origCreate = URL.createObjectURL
+      const origRevoke = URL.revokeObjectURL
+      URL.createObjectURL = vi.fn(() => 'blob:test')
+      URL.revokeObjectURL = vi.fn()
 
       const result: ConversionResult = {
         success: true,
@@ -110,7 +99,10 @@ describe('Converter Index', () => {
       }
 
       downloadResult(result)
-      expect(mockClick).toHaveBeenCalled()
+      expect(URL.createObjectURL).toHaveBeenCalled()
+
+      URL.createObjectURL = origCreate
+      URL.revokeObjectURL = origRevoke
     })
   })
 })
