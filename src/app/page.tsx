@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { Eye, Code2, GripVertical, Keyboard } from 'lucide-react'
+import { Eye, Code2, GripVertical, Keyboard, BookTemplate, Copy, Check } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { StatusBar } from '@/components/layout/StatusBar'
 import { MarkdownEditor } from '@/components/editor/MarkdownEditor'
@@ -11,20 +10,24 @@ import { TableOfContents } from '@/components/preview/TableOfContents'
 import { ExportBar } from '@/components/export/ExportBar'
 import { PaywallModal } from '@/components/export/PaywallModal'
 import { KeyboardShortcuts } from '@/components/ui/KeyboardShortcuts'
+import { TemplateGallery } from '@/components/editor/TemplateGallery'
 import { FileDropZone, FileUploadButton } from '@/components/editor/FileDropZone'
 import { useMarkdown } from '@/hooks/useMarkdown'
 import { useExport } from '@/hooks/useExport'
+import { useClipboard } from '@/hooks/useClipboard'
 import type { ExportFormat } from '@/types'
 
 export default function Home() {
   const { markdown, html, isProcessing, wordCount, charCount, updateMarkdown, setMarkdown } = useMarkdown()
   const { isExporting, exportFormat, remaining, error, showPaywall, exportDocument, dismissPaywall, clearError } = useExport()
+  const { copied, copy } = useClipboard()
 
   const [filename, setFilename] = useState<string | undefined>()
   const [splitRatio, setSplitRatio] = useState(50)
   const [isDraggingHandle, setIsDraggingHandle] = useState(false)
   const [showToc, setShowToc] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
+  const [showTemplates, setShowTemplates] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Handle file drop/upload
@@ -35,6 +38,25 @@ export default function Home() {
     },
     [setMarkdown]
   )
+
+  // Handle template selection
+  const handleTemplateSelect = useCallback(
+    (content: string, name: string) => {
+      setMarkdown(content)
+      setFilename(`${name.toLowerCase().replace(/\s+/g, '-')}.md`)
+    },
+    [setMarkdown]
+  )
+
+  // Copy HTML to clipboard
+  const handleCopyHtml = useCallback(() => {
+    copy(html)
+  }, [html, copy])
+
+  // Copy raw markdown to clipboard
+  const handleCopyMarkdown = useCallback(() => {
+    copy(markdown)
+  }, [markdown, copy])
 
   // Resizable split pane
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -68,28 +90,22 @@ export default function Home() {
   // Keyboard shortcut listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // ? to toggle shortcuts
       if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
-        // Only if not typing in editor
         if ((e.target as HTMLElement)?.closest('.cm-editor')) return
         setShowShortcuts(s => !s)
       }
-      // Ctrl+Shift+P → PDF
       if (e.ctrlKey && e.shiftKey && e.key === 'P') {
         e.preventDefault()
         handleExport('pdf')
       }
-      // Ctrl+Shift+W → Word
       if (e.ctrlKey && e.shiftKey && e.key === 'W') {
         e.preventDefault()
         handleExport('docx')
       }
-      // Ctrl+Shift+E → Excel
       if (e.ctrlKey && e.shiftKey && e.key === 'E') {
         e.preventDefault()
         handleExport('xlsx')
       }
-      // Ctrl+Shift+H → HTML
       if (e.ctrlKey && e.shiftKey && e.key === 'H') {
         e.preventDefault()
         handleExport('html')
@@ -114,11 +130,21 @@ export default function Home() {
     <div className="flex flex-col h-screen">
       <Header />
 
-      {/* Export bar */}
+      {/* Toolbar */}
       <div className="px-6 py-3 border-b border-white/5 bg-[#08081a]/80 backdrop-blur-xl">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <FileUploadButton onFileLoad={handleFileLoad} />
+
+          <button
+            onClick={() => setShowTemplates(true)}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/60 hover:text-white/90 text-sm cursor-pointer transition-all"
+          >
+            <BookTemplate size={16} />
+            Templates
+          </button>
+
           <div className="h-6 w-px bg-white/10" />
+
           <ExportBar
             onExport={handleExport}
             isExporting={isExporting}
@@ -126,7 +152,16 @@ export default function Home() {
             remaining={remaining}
             error={error}
           />
-          <div className="ml-auto flex items-center gap-2">
+
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              onClick={handleCopyHtml}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/5 transition-all text-xs"
+              title="Copy HTML to clipboard"
+            >
+              {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+              <span className="hidden lg:inline">{copied ? 'Copied!' : 'Copy HTML'}</span>
+            </button>
             <button
               onClick={() => setShowShortcuts(true)}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/5 transition-all text-xs"
@@ -202,6 +237,11 @@ export default function Home() {
       {/* Modals */}
       <PaywallModal isOpen={showPaywall} onClose={dismissPaywall} />
       <KeyboardShortcuts isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      <TemplateGallery
+        isOpen={showTemplates}
+        onClose={() => setShowTemplates(false)}
+        onSelect={handleTemplateSelect}
+      />
     </div>
   )
 }
