@@ -2,16 +2,19 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { PanelLeftClose, PanelRightClose, Eye, Code2, GripVertical } from 'lucide-react'
+import { Eye, Code2, GripVertical, Keyboard } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { StatusBar } from '@/components/layout/StatusBar'
 import { MarkdownEditor } from '@/components/editor/MarkdownEditor'
 import { MarkdownPreview } from '@/components/preview/MarkdownPreview'
+import { TableOfContents } from '@/components/preview/TableOfContents'
 import { ExportBar } from '@/components/export/ExportBar'
 import { PaywallModal } from '@/components/export/PaywallModal'
+import { KeyboardShortcuts } from '@/components/ui/KeyboardShortcuts'
 import { FileDropZone, FileUploadButton } from '@/components/editor/FileDropZone'
 import { useMarkdown } from '@/hooks/useMarkdown'
 import { useExport } from '@/hooks/useExport'
+import type { ExportFormat } from '@/types'
 
 export default function Home() {
   const { markdown, html, isProcessing, wordCount, charCount, updateMarkdown, setMarkdown } = useMarkdown()
@@ -20,7 +23,8 @@ export default function Home() {
   const [filename, setFilename] = useState<string | undefined>()
   const [splitRatio, setSplitRatio] = useState(50)
   const [isDraggingHandle, setIsDraggingHandle] = useState(false)
-  const [activePanel, setActivePanel] = useState<'editor' | 'preview'>('editor')
+  const [showToc, setShowToc] = useState(false)
+  const [showShortcuts, setShowShortcuts] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Handle file drop/upload
@@ -61,9 +65,44 @@ export default function Home() {
     }
   }, [isDraggingHandle])
 
+  // Keyboard shortcut listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // ? to toggle shortcuts
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+        // Only if not typing in editor
+        if ((e.target as HTMLElement)?.closest('.cm-editor')) return
+        setShowShortcuts(s => !s)
+      }
+      // Ctrl+Shift+P → PDF
+      if (e.ctrlKey && e.shiftKey && e.key === 'P') {
+        e.preventDefault()
+        handleExport('pdf')
+      }
+      // Ctrl+Shift+W → Word
+      if (e.ctrlKey && e.shiftKey && e.key === 'W') {
+        e.preventDefault()
+        handleExport('docx')
+      }
+      // Ctrl+Shift+E → Excel
+      if (e.ctrlKey && e.shiftKey && e.key === 'E') {
+        e.preventDefault()
+        handleExport('xlsx')
+      }
+      // Ctrl+Shift+H → HTML
+      if (e.ctrlKey && e.shiftKey && e.key === 'H') {
+        e.preventDefault()
+        handleExport('html')
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [markdown, filename]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Export handler
   const handleExport = useCallback(
-    (format: Parameters<typeof exportDocument>[1], options?: Parameters<typeof exportDocument>[2]) => {
+    (format: ExportFormat, options?: Record<string, unknown>) => {
       clearError()
       const fname = filename?.replace(/\.[^.]+$/, '') || 'document'
       exportDocument(markdown, format, { ...options, filename: `${fname}.${format}` })
@@ -87,6 +126,15 @@ export default function Home() {
             remaining={remaining}
             error={error}
           />
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={() => setShowShortcuts(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/5 transition-all text-xs"
+              title="Keyboard Shortcuts (?)"
+            >
+              <Keyboard size={14} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -99,9 +147,16 @@ export default function Home() {
           <Code2 size={12} className="text-violet-400/60" />
           <span className="text-[11px] font-medium text-white/40 uppercase tracking-wider">Editor</span>
         </div>
-        <div className="flex-1 flex items-center gap-2 px-4 py-1.5">
-          <Eye size={12} className="text-emerald-400/60" />
-          <span className="text-[11px] font-medium text-white/40 uppercase tracking-wider">Preview</span>
+        <div className="flex-1 flex items-center justify-between px-4 py-1.5">
+          <div className="flex items-center gap-2">
+            <Eye size={12} className="text-emerald-400/60" />
+            <span className="text-[11px] font-medium text-white/40 uppercase tracking-wider">Preview</span>
+          </div>
+          <TableOfContents
+            markdown={markdown}
+            isOpen={showToc}
+            onToggle={() => setShowToc(!showToc)}
+          />
         </div>
       </div>
 
@@ -114,7 +169,6 @@ export default function Home() {
         <div
           style={{ width: `${splitRatio}%` }}
           className="h-full overflow-hidden border-r border-white/5 bg-[#0c0c1e]"
-          onClick={() => setActivePanel('editor')}
         >
           <FileDropZone onFileLoad={handleFileLoad}>
             <MarkdownEditor value={markdown} onChange={updateMarkdown} />
@@ -133,7 +187,6 @@ export default function Home() {
         <div
           style={{ width: `${100 - splitRatio}%` }}
           className="h-full overflow-hidden bg-[#0a0a18]"
-          onClick={() => setActivePanel('preview')}
         >
           <MarkdownPreview html={html} />
         </div>
@@ -146,8 +199,9 @@ export default function Home() {
         isProcessing={isProcessing}
       />
 
-      {/* Paywall modal */}
+      {/* Modals */}
       <PaywallModal isOpen={showPaywall} onClose={dismissPaywall} />
+      <KeyboardShortcuts isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
     </div>
   )
 }
