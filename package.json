@@ -70,6 +70,7 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.0.0",
     "jsdom": "^25.0.0",
+    "puppeteer-core": "^24.37.2",
     "vitest": "^3.0.0"
   }
 }
