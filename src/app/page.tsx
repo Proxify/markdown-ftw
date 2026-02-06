@@ -1,7 +1,10 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Eye, Code2, GripVertical, Keyboard, BookTemplate, Copy, Check } from 'lucide-react'
+import {
+  Eye, Code2, GripVertical, Keyboard, BookTemplate,
+  Copy, Check, Link2, Sun, Moon, ArrowDownToLine,
+} from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { StatusBar } from '@/components/layout/StatusBar'
 import { MarkdownEditor } from '@/components/editor/MarkdownEditor'
@@ -15,6 +18,7 @@ import { FileDropZone, FileUploadButton } from '@/components/editor/FileDropZone
 import { useMarkdown } from '@/hooks/useMarkdown'
 import { useExport } from '@/hooks/useExport'
 import { useClipboard } from '@/hooks/useClipboard'
+import { useSyncScroll } from '@/hooks/useSyncScroll'
 import type { ExportFormat } from '@/types'
 
 export default function Home() {
@@ -28,7 +32,10 @@ export default function Home() {
   const [showToc, setShowToc] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
+  const [syncScrollEnabled, setSyncScrollEnabled] = useState(true)
+  const [previewTheme, setPreviewTheme] = useState<'dark' | 'light'>('dark')
   const containerRef = useRef<HTMLDivElement>(null)
+  const { editorRef, previewRef } = useSyncScroll(syncScrollEnabled)
 
   // Handle file drop/upload
   const handleFileLoad = useCallback(
@@ -52,11 +59,6 @@ export default function Home() {
   const handleCopyHtml = useCallback(() => {
     copy(html)
   }, [html, copy])
-
-  // Copy raw markdown to clipboard
-  const handleCopyMarkdown = useCallback(() => {
-    copy(markdown)
-  }, [markdown, copy])
 
   // Resizable split pane
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -154,6 +156,30 @@ export default function Home() {
           />
 
           <div className="ml-auto flex items-center gap-1">
+            {/* Sync scroll toggle */}
+            <button
+              onClick={() => setSyncScrollEnabled(s => !s)}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-all text-xs ${
+                syncScrollEnabled
+                  ? 'text-violet-400/70 bg-violet-500/10 hover:bg-violet-500/15'
+                  : 'text-white/30 hover:text-white/60 hover:bg-white/5'
+              }`}
+              title={`Sync scroll: ${syncScrollEnabled ? 'ON' : 'OFF'}`}
+            >
+              <Link2 size={14} />
+              <span className="hidden lg:inline">Sync</span>
+            </button>
+
+            {/* Preview theme toggle */}
+            <button
+              onClick={() => setPreviewTheme(t => t === 'dark' ? 'light' : 'dark')}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/5 transition-all text-xs"
+              title={`Preview: ${previewTheme} theme`}
+            >
+              {previewTheme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
+            </button>
+
+            {/* Copy HTML */}
             <button
               onClick={handleCopyHtml}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/5 transition-all text-xs"
@@ -162,6 +188,8 @@ export default function Home() {
               {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
               <span className="hidden lg:inline">{copied ? 'Copied!' : 'Copy HTML'}</span>
             </button>
+
+            {/* Keyboard shortcuts */}
             <button
               onClick={() => setShowShortcuts(true)}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/5 transition-all text-xs"
@@ -181,6 +209,9 @@ export default function Home() {
         >
           <Code2 size={12} className="text-violet-400/60" />
           <span className="text-[11px] font-medium text-white/40 uppercase tracking-wider">Editor</span>
+          {filename && (
+            <span className="text-[10px] text-white/20 truncate max-w-[200px]">{filename}</span>
+          )}
         </div>
         <div className="flex-1 flex items-center justify-between px-4 py-1.5">
           <div className="flex items-center gap-2">
@@ -202,6 +233,7 @@ export default function Home() {
       >
         {/* Editor pane */}
         <div
+          ref={editorRef}
           style={{ width: `${splitRatio}%` }}
           className="h-full overflow-hidden border-r border-white/5 bg-[#0c0c1e]"
         >
@@ -221,9 +253,15 @@ export default function Home() {
         {/* Preview pane */}
         <div
           style={{ width: `${100 - splitRatio}%` }}
-          className="h-full overflow-hidden bg-[#0a0a18]"
+          className={`h-full overflow-hidden transition-colors duration-300 ${
+            previewTheme === 'dark' ? 'bg-[#0a0a18]' : 'bg-white'
+          }`}
         >
-          <MarkdownPreview html={html} />
+          <MarkdownPreview
+            ref={previewRef}
+            html={html}
+            className={previewTheme === 'light' ? 'preview-light' : ''}
+          />
         </div>
       </div>
 

@@ -307,3 +307,115 @@
 .animate-slide-up {
   animation: slideUp 0.4s ease-out;
 }
+
+/* Light theme for preview */
+.preview-light .markdown-preview {
+  color: #1a1a2e;
+}
+
+.preview-light .markdown-preview h1,
+.preview-light .markdown-preview h2,
+.preview-light .markdown-preview h3,
+.preview-light .markdown-preview h4,
+.preview-light .markdown-preview h5,
+.preview-light .markdown-preview h6 {
+  color: #0f172a;
+}
+
+.preview-light .markdown-preview h1 {
+  border-bottom-color: #7c3aed;
+}
+
+.preview-light .markdown-preview h2 {
+  border-bottom-color: #e2e8f0;
+}
+
+.preview-light .markdown-preview p,
+.preview-light .markdown-preview li {
+  color: #334155;
+}
+
+.preview-light .markdown-preview strong {
+  color: #0f172a;
+}
+
+.preview-light .markdown-preview em {
+  color: #475569;
+}
+
+.preview-light .markdown-preview a {
+  color: #7c3aed;
+}
+
+.preview-light .markdown-preview code {
+  background: #f1f5f9;
+  color: #7c3aed;
+  border-color: #e2e8f0;
+}
+
+.preview-light .markdown-preview pre {
+  background: #f8fafc !important;
+  border-color: #e2e8f0;
+}
+
+.preview-light .markdown-preview pre code {
+  color: #334155;
+}
+
+.preview-light .markdown-preview blockquote {
+  background: #f5f3ff;
+  border-left-color: #7c3aed;
+  color: #64748b;
+}
+
+.preview-light .markdown-preview th {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-bottom-color: #7c3aed40;
+}
+
+.preview-light .markdown-preview td {
+  color: #334155;
+  border-bottom-color: #e2e8f0;
+}
+
+.preview-light .markdown-preview tr:hover td {
+  background: #f5f3ff;
+}
+
+.preview-light .markdown-preview hr {
+  border-top-color: #e2e8f0;
+}
+
+.preview-light .markdown-preview li::marker {
+  color: #7c3aed;
+}
+
+.preview-light .markdown-preview del {
+  color: #94a3b8;
+}
+
+.preview-light .markdown-preview img {
+  border-color: #e2e8f0;
+}
+
+.preview-light .markdown-preview .hljs-keyword { color: #7c3aed; }
+.preview-light .markdown-preview .hljs-string { color: #059669; }
+.preview-light .markdown-preview .hljs-number { color: #dc2626; }
+.preview-light .markdown-preview .hljs-comment { color: #94a3b8; }
+.preview-light .markdown-preview .hljs-function { color: #2563eb; }
+.preview-light .markdown-preview .hljs-title { color: #d97706; }
+.preview-light .markdown-preview .hljs-built_in { color: #0284c7; }
+
+.preview-light .markdown-preview .katex {
+  color: #7c3aed;
+}
+
+/* Scrollbar for light theme preview */
+.preview-light::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.15);
+}
+
+.preview-light::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 58, 237, 0.3);
+}
