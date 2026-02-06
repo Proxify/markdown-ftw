@@ -22,7 +22,7 @@ interface ExportBarProps {
   onExport: (format: ExportFormat, options?: Partial<ExportOptions>) => void
   isExporting: boolean
   exportFormat: ExportFormat | null
-  remaining: number
+  remaining: number | null
   error: string | null
 }
 
@@ -156,7 +156,7 @@ export function ExportBar({ onExport, isExporting, exportFormat, remaining, erro
             {error}
           </motion.div>
         )}
-        {remaining !== Infinity && (
+        {remaining !== null && remaining !== Infinity && (
           <div className="text-xs text-white/30">
             {remaining} free conversion{remaining !== 1 ? 's' : ''} remaining
           </div>

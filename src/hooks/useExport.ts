@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import type { ExportFormat, ExportOptions, ConversionResult } from '@/types'
 import { convert, downloadResult } from '@/lib/converters'
 import { canConvert, incrementUsage, getRemainingConversions } from '@/lib/utils/usage'
@@ -11,6 +11,13 @@ export function useExport() {
   const [lastResult, setLastResult] = useState<ConversionResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [showPaywall, setShowPaywall] = useState(false)
+  // Start with null to avoid hydration mismatch — localStorage isn't available on server
+  const [remaining, setRemaining] = useState<number | null>(null)
+
+  // Read from localStorage after hydration
+  useEffect(() => {
+    setRemaining(getRemainingConversions())
+  }, [])
 
   const exportDocument = useCallback(
     async (markdown: string, format: ExportFormat, options: Partial<ExportOptions> = {}) => {
@@ -32,6 +39,8 @@ export function useExport() {
           incrementUsage()
           downloadResult(result)
           setLastResult(result)
+          // Update remaining count
+          setRemaining(getRemainingConversions())
         } else {
           setError(result.error || 'Conversion failed')
         }
@@ -55,7 +64,7 @@ export function useExport() {
     lastResult,
     error,
     showPaywall,
-    remaining: getRemainingConversions(),
+    remaining,
     exportDocument,
     dismissPaywall: () => setShowPaywall(false),
     clearError: () => setError(null),
