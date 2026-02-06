@@ -12,6 +12,46 @@ import type { ExportOptions, ConversionResult } from '@/types'
  * - Horizontal rules → Discord-friendly separator
  * - Links stay as [text](url) — Discord supports masked links
  */
+/**
+ * Convert markdown to Discord-compatible markdown string.
+ * Exported separately for the live preview feature.
+ */
+export function convertToDiscordString(markdown: string): string {
+  let output = markdown
+
+  // Strip YAML/TOML frontmatter
+  output = output.replace(/^---\n[\s\S]*?\n---\n?/, '')
+  output = output.replace(/^\+\+\+\n[\s\S]*?\n\+\+\+\n?/, '')
+
+  // Convert task lists to emoji
+  output = output.replace(/^(\s*)- \[x\]/gm, '$1- ✅')
+  output = output.replace(/^(\s*)- \[ \]/gm, '$1- ⬜')
+
+  // Convert images to just URLs (or alt text + URL)
+  output = output.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
+    return alt ? `${alt}: ${url}` : url
+  })
+
+  // Convert tables to code blocks
+  output = convertTablesToCodeBlocks(output)
+
+  // Strip block math ($$...$$) to plain text in code blocks
+  output = output.replace(/\$\$\n?([\s\S]*?)\n?\$\$/g, (_, math) => {
+    return '```\n' + math.trim() + '\n```'
+  })
+
+  // Strip inline math ($...$) to inline code
+  output = output.replace(/\$([^$\n]+)\$/g, '`$1`')
+
+  // Convert horizontal rules to Discord-friendly separator
+  output = output.replace(/^(-{3,}|_{3,}|\*{3,})$/gm, '─'.repeat(30))
+
+  // Clean up excessive blank lines (Discord collapses them anyway)
+  output = output.replace(/\n{4,}/g, '\n\n\n')
+
+  return output
+}
+
 export async function convertToDiscord(
   markdown: string,
   options: Partial<ExportOptions> = {}
@@ -19,38 +59,7 @@ export async function convertToDiscord(
   const filename = options.filename || 'document.md'
 
   try {
-    let output = markdown
-
-    // Strip YAML/TOML frontmatter
-    output = output.replace(/^---\n[\s\S]*?\n---\n?/, '')
-    output = output.replace(/^\+\+\+\n[\s\S]*?\n\+\+\+\n?/, '')
-
-    // Convert task lists to emoji
-    output = output.replace(/^(\s*)- \[x\]/gm, '$1- ✅')
-    output = output.replace(/^(\s*)- \[ \]/gm, '$1- ⬜')
-
-    // Convert images to just URLs (or alt text + URL)
-    output = output.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
-      return alt ? `${alt}: ${url}` : url
-    })
-
-    // Convert tables to code blocks
-    output = convertTablesToCodeBlocks(output)
-
-    // Strip block math ($$...$$) to plain text in code blocks
-    output = output.replace(/\$\$\n?([\s\S]*?)\n?\$\$/g, (_, math) => {
-      return '```\n' + math.trim() + '\n```'
-    })
-
-    // Strip inline math ($...$) to inline code
-    output = output.replace(/\$([^$\n]+)\$/g, '`$1`')
-
-    // Convert horizontal rules to Discord-friendly separator
-    output = output.replace(/^(-{3,}|_{3,}|\*{3,})$/gm, '─'.repeat(30))
-
-    // Clean up excessive blank lines (Discord collapses them anyway)
-    output = output.replace(/\n{4,}/g, '\n\n\n')
-
+    const output = convertToDiscordString(markdown)
     const blob = new Blob([output], { type: 'text/markdown' })
 
     return {

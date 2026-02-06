@@ -308,6 +308,70 @@
   animation: slideUp 0.4s ease-out;
 }
 
+/* Discord preview mode */
+.discord-preview .markdown-preview {
+  font-family: 'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.375;
+  color: #dbdee1;
+}
+
+.discord-preview .markdown-preview h1 {
+  font-size: 1.5em;
+  border-bottom: none;
+  margin-top: 1.5em;
+  padding-bottom: 0;
+}
+
+.discord-preview .markdown-preview h2 {
+  font-size: 1.25em;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.discord-preview .markdown-preview h3 {
+  font-size: 1.1em;
+}
+
+.discord-preview .markdown-preview code {
+  background: #2b2d31;
+  border-color: #1e1f22;
+  color: #dbdee1;
+  font-size: 0.85em;
+}
+
+.discord-preview .markdown-preview pre {
+  background: #2b2d31 !important;
+  border-color: #1e1f22;
+  border-radius: 4px;
+  padding: 0.5em;
+}
+
+.discord-preview .markdown-preview pre code {
+  color: #dbdee1;
+}
+
+.discord-preview .markdown-preview blockquote {
+  border-left-color: #4e5058;
+  background: transparent;
+  padding: 0 0 0 12px;
+  margin: 0.25em 0;
+  border-radius: 0;
+  color: #b5bac1;
+}
+
+.discord-preview .markdown-preview a {
+  color: #00aafc;
+}
+
+.discord-preview .markdown-preview strong {
+  color: #f2f3f5;
+}
+
+.discord-preview .markdown-preview table {
+  display: none; /* Tables render as code blocks in Discord mode */
+}
+
 /* Light theme for preview */
 .preview-light .markdown-preview {
   color: #1a1a2e;
