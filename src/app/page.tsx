@@ -18,6 +18,8 @@ import { FileDropZone, FileUploadButton } from '@/components/editor/FileDropZone
 import { useMarkdown } from '@/hooks/useMarkdown'
 import { useExport } from '@/hooks/useExport'
 import { useClipboard } from '@/hooks/useClipboard'
+import { convertToDiscord } from '@/lib/converters/discord'
+import { downloadResult } from '@/lib/converters'
 import { useSyncScroll } from '@/hooks/useSyncScroll'
 import { useLicense } from '@/hooks/useLicense'
 import type { ExportFormat } from '@/types'
@@ -61,6 +63,15 @@ export default function Home() {
   const handleCopyHtml = useCallback(() => {
     copy(html)
   }, [html, copy])
+
+  // Discord export (free, bypasses paywall)
+  const handleDiscordExport = useCallback(async () => {
+    const fname = filename?.replace(/\.[^.]+$/, '') || 'document'
+    const result = await convertToDiscord(markdown, { filename: `${fname}-discord.md` })
+    if (result.success) {
+      downloadResult(result)
+    }
+  }, [markdown, filename])
 
   // Resizable split pane
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -151,6 +162,7 @@ export default function Home() {
 
           <ExportBar
             onExport={handleExport}
+            onDiscordExport={handleDiscordExport}
             isExporting={isExporting}
             exportFormat={exportFormat}
             remaining={remaining}
